@@ -1,0 +1,161 @@
+import express from 'express';
+import path from 'path';
+import sharp from 'sharp';
+import { createServer as createViteServer } from 'vite';
+
+async function startServer() {
+  const app = express();
+  const PORT = 3000;
+
+  // Increase payload limit for processing full-resolution camera photos
+  app.use(express.json({ limit: '60mb' }));
+  app.use(express.urlencoded({ limit: '60mb', extended: true }));
+
+  // API endpoint for server-assisted high-quality AVIF/WebP optimization
+  app.post('/api/optimize', async (req: express.Request, res: express.Response) => {
+    try {
+      const {
+        image, // base64 string
+        format = 'avif', // 'avif' | 'webp'
+        quality = 80,
+        width,
+        height,
+        fit = 'inside',
+        sharpen = false,
+        removeMetadata = true,
+        watermarkText,
+        watermarkFont = 'Arial, sans-serif',
+        watermarkSize = 24,
+        watermarkColor = '#ffffff',
+        watermarkOpacity = 0.85,
+      } = req.body;
+
+      if (!image) {
+        return res.status(400).json({ error: 'No image data provided' });
+      }
+
+      // Convert base64 data URL/pure base64 to target buffer
+      const base64Content = image.includes(';base64,') ? image.split(';base64,')[1] : image;
+      const buffer = Buffer.from(base64Content, 'base64');
+
+      let pipeline = sharp(buffer);
+
+      // 1. Metadata settings
+      // By default, sharp strips all metadata unless you call withMetadata()
+      if (!removeMetadata) {
+        pipeline = pipeline.withMetadata();
+      }
+
+      // 2. Resize settings
+      if (width || height) {
+        let sharpFit: 'contain' | 'cover' | 'inside' = 'inside';
+        if (fit === 'cover') sharpFit = 'cover';
+        if (fit === 'contain') sharpFit = 'contain';
+
+        pipeline = pipeline.resize({
+          width: width ? Math.round(width) : undefined,
+          height: height ? Math.round(height) : undefined,
+          fit: sharpFit,
+          background: { r: 255, g: 255, b: 255, alpha: 1 }
+        });
+      }
+
+      // 3. Custom sharpening pass
+      if (sharpen) {
+        pipeline = pipeline.sharpen();
+      }
+
+      // 3.5. Dynamic watermark composite overlay (Lower-Left Corner)
+      if (watermarkText && watermarkText.trim() !== '') {
+        const metadata = await pipeline.metadata();
+        const imgWidth = metadata.width || width || 800;
+        const imgHeight = metadata.height || height || 600;
+
+        const size = watermarkSize || 24;
+        const font = watermarkFont || 'Arial, sans-serif';
+        const opacity = watermarkOpacity || 0.85;
+        const color = watermarkColor || '#ffffff';
+
+        // Escape text for valid SVG compilation
+        const escapedText = watermarkText
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+
+        // Put margin offset at 4% of target dimension
+        const offsetX = Math.round(imgWidth * 0.04);
+        const offsetY = Math.round(imgHeight * 0.04);
+
+        // Generate full-size overlay SVG to prevent alignment clipping issues
+        const svgOverlay = `
+          <svg width="${imgWidth}" height="${imgHeight}" viewBox="0 0 ${imgWidth} ${imgHeight}" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="text-drop-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="1.5" dy="1.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.9"/>
+              </filter>
+            </defs>
+            <text 
+              x="${offsetX}" 
+              y="${imgHeight - offsetY}" 
+              font-family="${font}" 
+              font-size="${size}px" 
+              fill="${color}" 
+              opacity="${opacity}"
+              filter="url(#text-drop-shadow)"
+              dominant-baseline="alphabetic"
+              text-anchor="start"
+              font-weight="bold"
+            >${escapedText}</text>
+          </svg>
+        `;
+
+        pipeline = pipeline.composite([{ input: Buffer.from(svgOverlay), top: 0, left: 0 }]);
+      }
+
+      // 4. Set Format configuration & Quality
+      if (format === 'avif') {
+        // Effort level 4-6 is highly optimized for conversion speed vs size savings
+        pipeline = pipeline.avif({ quality: Math.round(quality), effort: 4 });
+      } else {
+        pipeline = pipeline.webp({ quality: Math.round(quality) });
+      }
+
+      const outputBuffer = await pipeline.toBuffer();
+      const outputBase64 = outputBuffer.toString('base64');
+      const outputMime = `image/${format}`;
+
+      return res.json({
+        success: true,
+        image: `data:${outputMime};base64,${outputBase64}`,
+        format,
+        size: outputBuffer.length,
+      });
+    } catch (error: any) {
+      console.error('Server sharp compression error:', error);
+      return res.status(500).json({ error: error.message || 'Image processing failed' });
+    }
+  });
+
+  // Serve static UI assets or fallback to Vite middleware
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
+}
+
+startServer();

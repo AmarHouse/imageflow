@@ -1,0 +1,6 @@
+{
+  "name": "ImageFlow AVIF Optimizer",
+  "description": "Modern, fast, and secure client-side batch image optimizer with adaptive AVIF, WebP, and JPEG compression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

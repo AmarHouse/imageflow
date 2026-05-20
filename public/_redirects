@@ -1,0 +1,5 @@
+# Cloudflare Pages Redirects / Rewrite Proxy
+# Redireciona todas as chamadas http para /api/* de forma transparente para o seu backend no Render ou Cloud Run.
+# Substitua a URL abaixo pela URL real gerada ao implantar o seu backend no Render.
+
+/api/*  https://seu-backend.onrender.com/api/:splat  200
