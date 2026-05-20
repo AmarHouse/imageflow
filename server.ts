@@ -46,7 +46,6 @@ async function startServer() {
       let pipeline = sharp(buffer);
 
       // 1. Metadata settings
-      // By default, sharp strips all metadata unless you call withMetadata()
       if (!removeMetadata) {
         pipeline = pipeline.withMetadata();
       }
@@ -121,7 +120,6 @@ async function startServer() {
 
       // 4. Set Format configuration & Quality
       if (format === 'avif') {
-        // Effort level 4-6 is highly optimized for conversion speed vs size savings
         pipeline = pipeline.avif({ quality: Math.round(quality), effort: 4 });
       } else {
         pipeline = pipeline.webp({ quality: Math.round(quality) });
@@ -145,10 +143,17 @@ async function startServer() {
 
   // Serve static UI assets or fallback to Vite middleware
   if (process.env.NODE_ENV !== 'production') {
+    // Save original argv and restore after Vite is created
+    // to avoid Vite interpreting our custom args
+    const savedArgv = process.argv;
+    (process as any).argv = [savedArgv[0], savedArgv[1]];
+    
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    
+    (process as any).argv = savedArgv;
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
