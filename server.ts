@@ -6,9 +6,11 @@ import { createServer as createViteServer } from 'vite';
 async function startServer() {
   const app = express();
   
-  // Accept port from command line args or default to 3000
+  // Accept port from command line args, env variable, or default to 3000
   const portIndex = process.argv.indexOf('--port');
-  const PORT = portIndex !== -1 ? parseInt(process.argv[portIndex + 1]) || 3000 : 3000;
+  const PORT = portIndex !== -1 
+    ? parseInt(process.argv[portIndex + 1]) || 3000 
+    : parseInt(process.env.PORT || '3000');
 
   // Increase payload limit for processing full-resolution camera photos
   app.use(express.json({ limit: '60mb' }));
