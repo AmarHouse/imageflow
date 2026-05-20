@@ -4,7 +4,11 @@ import { Download, Loader, FolderArchive, ArrowUpRight } from 'lucide-react';
 import { getOutputFilename } from '../utils/imageProcess';
 import JSZip from 'jszip';
 
-export const JSZipLoader: React.FC = () => {
+interface JSZipLoaderProps {
+  className?: string;
+}
+
+export const JSZipLoader: React.FC<JSZipLoaderProps> = ({ className = '' }) => {
   const { images } = useImageStore();
   const [zipProgress, setZipProgress] = useState<string | null>(null);
 
@@ -70,7 +74,7 @@ export const JSZipLoader: React.FC = () => {
     return (
       <button
         disabled
-        className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-neutral-900 border border-neutral-850 text-neutral-500 font-sans font-bold text-xs cursor-not-allowed uppercase tracking-wider"
+        className={`w-full flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-neutral-900 border border-neutral-850 text-neutral-500 font-sans font-bold text-xs cursor-not-allowed uppercase tracking-wider ${className}`}
       >
         <FolderArchive className="w-4 h-4" />
         No Optimized Files
@@ -79,7 +83,7 @@ export const JSZipLoader: React.FC = () => {
   }
 
   return (
-    <div className="w-full space-y-2">
+    <div className={`w-full space-y-2 ${className}`}>
       <button
         onClick={triggerZipDownload}
         className="w-full relative group overflow-hidden flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-neutral-950 font-sans font-bold text-xs uppercase tracking-wider shadow-lg transition-all duration-300 active:scale-[0.98]"

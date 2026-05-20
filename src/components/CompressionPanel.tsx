@@ -115,7 +115,6 @@ export const CompressionPanel: React.FC = () => {
         </div>
 
         {/* Quality sliders overrides */}
-        {globalSettings.format !== 'png' && (
           <div className="space-y-2">
             <div className="flex justify-between items-center text-[10px] uppercase tracking-wider text-zinc-500 font-bold mb-1">
               <span>Quality</span>
@@ -133,11 +132,9 @@ export const CompressionPanel: React.FC = () => {
               />
             </div>
           </div>
-        )}
 
         {/* Adaptive checklist rules */}
         <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
-          {globalSettings.format !== 'png' && (
             <label className="flex items-center justify-between text-xs text-zinc-300 hover:text-white cursor-pointer select-none group">
               <span className="flex items-center gap-1.5 font-medium transition-colors group-hover:text-white">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
@@ -154,7 +151,6 @@ export const CompressionPanel: React.FC = () => {
                 }`} />
               </div>
             </label>
-          )}
 
           <label className="flex items-center justify-between text-xs text-zinc-300 hover:text-white cursor-pointer select-none group">
             <span className="flex items-center gap-1.5 font-medium">Smart Sharpener</span>
@@ -285,7 +281,7 @@ export const CompressionPanel: React.FC = () => {
         </button>
 
         {images.length > 0 && (
-          <JSZipLoader />
+          <JSZipLoader className="flex-1" />
         )}
       </div>
     </div>

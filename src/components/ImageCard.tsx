@@ -296,7 +296,6 @@ export const ImageCard: React.FC<ImageCardProps> = ({ image }) => {
           </div>
 
           {/* Quality target slider */}
-          {image.settings.format !== 'png' && (
             <div>
               <div className="flex justify-between text-[10px] uppercase font-bold text-zinc-500 mb-1">
                 <span>Quality</span>
@@ -311,11 +310,9 @@ export const ImageCard: React.FC<ImageCardProps> = ({ image }) => {
                 className="w-full h-1 bg-zinc-950 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
             </div>
-          )}
 
           {/* Micro Toggles */}
           <div className="space-y-2 pt-2 border-t border-zinc-850/60">
-            {image.settings.format !== 'png' && (
               <label className="flex items-center justify-between text-xs text-zinc-300 hover:text-white cursor-pointer select-none group">
                 <span className="flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-400 inline" />
@@ -332,7 +329,6 @@ export const ImageCard: React.FC<ImageCardProps> = ({ image }) => {
                   }`} />
                 </div>
               </label>
-            )}
 
             <label className="flex items-center justify-between text-xs text-zinc-300 hover:text-white cursor-pointer select-none group">
               <span>Subtle contraster sharpening</span>
