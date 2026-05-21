@@ -2,6 +2,34 @@ import { ImageFormat, FitMode, ProcessingResult, VariantResult } from '../types'
 import { blobToImage, resizeCanvas, applySharpen, canvasToBlob, fetchWithRetry } from './imageHelpers';
 
 /**
+ * Testa se o navegador suporta um determinado formato de imagem.
+ */
+function supportsFormat(format: ImageFormat): boolean {
+  if (format === 'jpeg' || format === 'png') return true; // sempre suportados
+  if (format === 'webp') {
+    try {
+      const canvas = document.createElement('canvas');
+      return canvas.toDataURL('image/webp').indexOf('image/webp') === 0;
+    } catch {
+      return false;
+    }
+  }
+  if (format === 'avif') {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      // Test síncrono mais confiável
+      const dataUrl = canvas.toDataURL('image/avif', 0.1);
+      return dataUrl.indexOf('image/avif') === 0;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Main function to execute image processing with all available controls.
  */
 export async function optimizeSingleImage(
@@ -144,18 +172,16 @@ export async function optimizeSingleImage(
     console.error('API optimization failed, running in-browser canvas backup...', apiErr);
     progressCallback(80);
 
+    // Fallback: respeita o formato original, exceto AVIF se não for suportado
     let fallbackFormat: ImageFormat = format;
-    try {
-      const testCanvas = document.createElement('canvas');
-      testCanvas.width = 1;
-      testCanvas.height = 1;
-      const testBlob = await new Promise<Blob | null>((resolve) => testCanvas.toBlob(resolve, 'image/avif', 0.1));
-      if (!testBlob || testBlob.type !== 'image/avif') {
-        console.warn('AVIF not supported in browser, falling back to WebP for client-side processing');
+    if (!supportsFormat(format)) {
+      if (format === 'avif') {
         fallbackFormat = 'webp';
+        console.warn('AVIF not supported in browser, falling back to WebP for client-side processing');
+      } else {
+        fallbackFormat = 'png';
+        console.warn(`Format ${format} not supported, falling back to PNG`);
       }
-    } catch {
-      fallbackFormat = 'webp';
     }
 
     const backupResized = resizeCanvas(img, targetWidth, targetHeight, fit);
@@ -261,17 +287,23 @@ export async function generateVariants(
     let blob: Blob;
     let finalUrl = '';
 
+    // Respeita o formato original nos variantes também
+    let variantFormat: ImageFormat = format;
+    if (!supportsFormat(format) && format === 'avif') {
+      variantFormat = 'webp';
+    }
+
     try {
       const canvas = resizeCanvas(img, w, calculatedHeight, fit);
       const dataUrl = canvas.toDataURL('image/png');
       const res = await fetchWithRetry('/api/optimize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: dataUrl, format, quality, width: w, height: calculatedHeight, fit, removeMetadata: true }),
+        body: JSON.stringify({ image: dataUrl, format: variantFormat, quality, width: w, height: calculatedHeight, fit, removeMetadata: true }),
       });
       const data = await res.json();
       if (data.success && data.image) {
-        const actualFormat = data.format || format;
+        const actualFormat = data.format || variantFormat;
         const resBase64 = data.image.split(';base64,')[1];
         const byteCharacters = atob(resBase64);
         const byteNumbers = new Array(byteCharacters.length);
@@ -285,11 +317,11 @@ export async function generateVariants(
     } catch (err) {
       console.warn('API variant failed, falling back to local canvas...', err);
       const canvas = resizeCanvas(img, w, calculatedHeight, fit);
-      blob = await canvasToBlob(canvas, format, quality);
+      blob = await canvasToBlob(canvas, variantFormat, quality);
       finalUrl = URL.createObjectURL(blob);
     }
 
-    results[`${w}w`] = { width: w, height: calculatedHeight, size: blob.size, url: finalUrl, format: format };
+    results[`${w}w`] = { width: w, height: calculatedHeight, size: blob.size, url: finalUrl, format: variantFormat };
   }
 
   return results;
