@@ -183,12 +183,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, format: ImageFormat, quality: n
     canvas.toBlob(
       (blob) => {
         if (blob) {
-          if (format === 'avif' && blob.type !== 'image/avif' && blob.type !== 'image/webp') {
-            // Fallback to WebP when AVIF not supported
-            canvasToBlob(canvas, 'webp', quality).then(resolve).catch(reject);
-          } else {
-            resolve(blob);
-          }
+          resolve(blob);
         } else {
           reject(new Error('Failed to encode canvas to blob'));
         }
@@ -340,6 +335,7 @@ export async function optimizeSingleImage(
 
     progressCallback(90);
 
+    // Use the format returned by the API or fallback to requested format
     const actualFormat = data.format || format;
     const resMime = `image/${actualFormat}`;
     const resBase64 = data.image.split(';base64,')[1];
@@ -384,6 +380,7 @@ export async function optimizeSingleImage(
     console.error('API optimization failed, running in-browser canvas backup...', apiErr);
     progressCallback(80);
 
+    // Fallback: try AVIF first, then WebP
     let fallbackFormat: ImageFormat = format;
     try {
       const testCanvas = document.createElement('canvas');

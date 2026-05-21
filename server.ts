@@ -5,12 +5,15 @@ import { createServer as createViteServer } from 'vite';
 
 async function startServer() {
   const app = express();
-  
+
   // Accept port from command line args, env variable, or default to 3000
   const portIndex = process.argv.indexOf('--port');
-  const PORT = portIndex !== -1 
-    ? parseInt(process.argv[portIndex + 1]) || 3000 
+  const PORT = portIndex !== -1
+    ? parseInt(process.argv[portIndex + 1]) || 3000
     : parseInt(process.env.PORT || '3000');
+
+  console.log(`[ImageFlow Server] Starting on port ${PORT}...`);
+  console.log(`[ImageFlow Server] NODE_ENV: ${process.env.NODE_ENV || 'development'}`);
 
   // Increase payload limit for processing full-resolution camera photos
   app.use(express.json({ limit: '60mb' }));
@@ -18,10 +21,13 @@ async function startServer() {
 
   // API endpoint for server-assisted high-quality AVIF/WebP optimization
   app.post('/api/optimize', async (req: express.Request, res: express.Response) => {
+    const startTime = Date.now();
+    console.log(`[API /api/optimize] Request received - format: ${req.body.format}, quality: ${req.body.quality}, width: ${req.body.width}, height: ${req.body.height}`);
+    
     try {
       const {
-        image, // base64 string
-        format = 'avif', // 'avif' | 'webp'
+        image,
+        format = 'avif',
         quality = 80,
         width,
         height,
@@ -36,12 +42,15 @@ async function startServer() {
       } = req.body;
 
       if (!image) {
+        console.log('[API /api/optimize] ERROR: No image data provided');
         return res.status(400).json({ error: 'No image data provided' });
       }
 
       // Convert base64 data URL/pure base64 to target buffer
       const base64Content = image.includes(';base64,') ? image.split(';base64,')[1] : image;
       const buffer = Buffer.from(base64Content, 'base64');
+      
+      console.log(`[API /api/optimize] Image buffer size: ${buffer.length} bytes`);
 
       let pipeline = sharp(buffer);
 
@@ -49,7 +58,9 @@ async function startServer() {
       let metadata;
       try {
         metadata = await pipeline.metadata();
+        console.log(`[API /api/optimize] Original image: ${metadata.width}x${metadata.height}, format: ${metadata.format}, channels: ${metadata.channels}`);
       } catch (err) {
+        console.log('[API /api/optimize] ERROR: Invalid image data');
         return res.status(400).json({ error: 'Invalid image data' });
       }
 
@@ -70,11 +81,14 @@ async function startServer() {
           fit: sharpFit,
           background: { r: 255, g: 255, b: 255, alpha: 1 }
         });
+        
+        console.log(`[API /api/optimize] Resizing to ${width}x${height}, fit: ${sharpFit}`);
       }
 
       // 3. Custom sharpening pass
       if (sharpen) {
         pipeline = pipeline.sharpen();
+        console.log('[API /api/optimize] Applying sharpening');
       }
 
       // 3.5. Dynamic watermark composite overlay (Lower-Left Corner)
@@ -87,7 +101,6 @@ async function startServer() {
         const opacity = watermarkOpacity || 0.85;
         const color = watermarkColor || '#ffffff';
 
-        // Escape text for valid SVG compilation
         const escapedText = watermarkText
           .replace(/&/g, '&')
           .replace(/</g, '<')
@@ -95,11 +108,9 @@ async function startServer() {
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&apos;');
 
-        // Put margin offset at 4% of target dimension
         const offsetX = Math.round(imgWidth * 0.04);
         const offsetY = Math.round(imgHeight * 0.04);
 
-        // Generate full-size overlay SVG to prevent alignment clipping issues
         const svgOverlay = `
           <svg width="${imgWidth}" height="${imgHeight}" viewBox="0 0 ${imgWidth} ${imgHeight}" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -123,10 +134,12 @@ async function startServer() {
         `;
 
         pipeline = pipeline.composite([{ input: Buffer.from(svgOverlay), top: 0, left: 0 }]);
+        console.log('[API /api/optimize] Adding watermark');
       }
 
       // 4. Set Format configuration & Quality
-      // Ensure we always process the image in the correct color space for AVIF
+      console.log(`[API /api/optimize] Encoding to ${format} with quality ${quality}`);
+      
       if (format === 'avif') {
         pipeline = pipeline
           .toColorspace('srgb')
@@ -141,34 +154,42 @@ async function startServer() {
       const outputBase64 = outputBuffer.toString('base64');
       const outputMime = format === 'avif' ? 'image/avif' : 'image/webp';
 
+      const duration = Date.now() - startTime;
+      console.log(`[API /api/optimize] SUCCESS - Output size: ${outputBuffer.length} bytes, format: ${format}, duration: ${duration}ms`);
+
       return res.json({
         success: true,
         image: `data:${outputMime};base64,${outputBase64}`,
         format,
         size: outputBuffer.length,
-        // Add the output MIME type so the client can verify
         mimeType: outputMime,
       });
     } catch (error: any) {
-      console.error('Server sharp compression error:', error);
+      const duration = Date.now() - startTime;
+      console.error(`[API /api/optimize] ERROR after ${duration}ms:`, error.message || error);
       return res.status(500).json({ error: error.message || 'Image processing failed' });
     }
   });
 
+  // Health check endpoint
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', timestamp: Date.now() });
+  });
+
   // Serve static UI assets or fallback to Vite middleware
   if (process.env.NODE_ENV !== 'production') {
-    // Save original argv and restore after Vite is created
-    // to avoid Vite interpreting our custom args
+    console.log('[ImageFlow Server] Starting Vite in middleware mode...');
     const savedArgv = process.argv;
     (process as any).argv = [savedArgv[0], savedArgv[1]];
-    
+
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
-    
+
     (process as any).argv = savedArgv;
     app.use(vite.middlewares);
+    console.log('[ImageFlow Server] Vite middleware ready');
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
@@ -178,8 +199,13 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on port ${PORT}`);
+    console.log(`[ImageFlow Server] Server listening on port ${PORT}`);
+    console.log(`[ImageFlow Server] API available at http://localhost:${PORT}/api/optimize`);
+    console.log(`[ImageFlow Server] Health check at http://localhost:${PORT}/api/health`);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('[ImageFlow Server] Failed to start:', err);
+  process.exit(1);
+});
