@@ -79,14 +79,16 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const setGlobalSettings = useCallback((settings: Partial<GlobalSettings>) => {
     setGlobalSettingsState((prev) => {
       const updated = { ...prev, ...settings };
-      // If any manual modification happens, switch preset to custom
       setSelectedPresetState('custom');
       return updated;
     });
 
     setImages((prev) =>
       prev.map((img) => {
-        // If the configuration affects width, we re-evaluate heights
+        const newFormat = settings.format ?? img.settings.format;
+        const newQuality = settings.quality ?? img.settings.quality;
+        const newFit = settings.fit ?? img.settings.fit;
+
         const targetWidth = settings.width !== undefined
           ? (img.originalWidth > settings.width ? settings.width : img.originalWidth)
           : img.settings.targetWidth;
@@ -98,15 +100,14 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             ...img.settings,
             targetWidth,
             targetHeight,
-            format: settings.format ?? img.settings.format,
-            quality: settings.quality ?? img.settings.quality,
-            fit: settings.fit ?? img.settings.fit,
+            format: newFormat,
+            quality: newQuality,
+            fit: newFit,
             adaptiveCompression: settings.adaptive !== undefined ? settings.adaptive : img.settings.adaptiveCompression,
             sharpen: settings.sharpen !== undefined ? settings.sharpen : img.settings.sharpen,
             removeMetadata: settings.removeMetadata !== undefined ? settings.removeMetadata : img.settings.removeMetadata,
           },
-          // Mark as pending if settings were modified, so it can be re-run
-          status: img.status === 'done' ? 'pending' : img.status,
+          status: 'pending',
         };
       })
     );
@@ -116,13 +117,11 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const fileList = Array.from(files);
     const newItems: ImageItem[] = [];
 
-    // Process high-resolution file previews asynchronously in batches
     for (const file of fileList) {
       try {
         const img = await fileToImage(file);
         const ratio = img.naturalWidth / img.naturalHeight;
         
-        // Calculate standard text aspect ratios
         let aspectString = `${img.naturalWidth}:${img.naturalHeight}`;
         const ratioTolerance = 0.05;
         if (Math.abs(ratio - 1) < ratioTolerance) aspectString = '1:1';
@@ -195,7 +194,6 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         if (img.id !== id) return img;
         const newSettings = { ...img.settings, ...updatedSettings };
         
-        // Recalculate target height if width changed to maintain proportion, unless customized otherwise
         if (updatedSettings.targetWidth && !updatedSettings.targetHeight) {
           newSettings.targetHeight = Math.round(updatedSettings.targetWidth / img.aspectRatio);
         }
@@ -203,7 +201,7 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return {
           ...img,
           settings: newSettings,
-          status: img.status === 'done' ? 'pending' : img.status, // set back to pending if edited!
+          status: 'pending',
         };
       })
     );
@@ -226,7 +224,6 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const applyGlobalToAll = useCallback(() => {
     setImages((prev) =>
       prev.map((img) => {
-        // preserve original aspect ratio calculations
         const targetWidth = img.originalWidth > globalSettings.width ? globalSettings.width : img.originalWidth;
         const targetHeight = Math.round(targetWidth / img.aspectRatio);
 
@@ -243,7 +240,7 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             sharpen: globalSettings.sharpen,
             customName: img.settings.customName || img.name,
           },
-          status: 'pending', // Reset so they can re-process
+          status: 'pending',
         };
       })
     );
@@ -255,7 +252,6 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!sourceImage) return prev;
 
       return prev.map((img) => {
-        // Adapt targetWidth to not upscale the original if it is smaller, or just copy it straight-up
         const targetWidth = sourceImage.settings.targetWidth > img.originalWidth 
           ? img.originalWidth 
           : sourceImage.settings.targetWidth;
@@ -279,7 +275,6 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             watermarkColor: sourceImage.settings.watermarkColor,
             watermarkOpacity: sourceImage.settings.watermarkOpacity,
           },
-          // Set back to pending so that when they re-run optimizeAll, it has the fresh settings!
           status: 'pending',
         };
       })
@@ -320,7 +315,6 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         item.settings.watermarkOpacity
       );
 
-      // Handle optional responsive variants generation
       if (globalSettings.generateVariants) {
         const variants = await generateVariants(
           htmlImg,
@@ -364,13 +358,11 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (images.length === 0) return;
     setIsProcessingAll(true);
 
-    // Run controlled low-concurrency optimizations (max 2 parallel tasks) to avoid server payload rate limits (429) & CPU bottlenecks.
     const concurrency = Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
     
     const pendingImages = images.filter((img) => img.status !== 'done');
     const itemsToProcess = pendingImages.length > 0 ? pendingImages : images;
 
-    // Reset status of active batches to pending
     setImages((prev) =>
       prev.map((img) => {
         const shouldReset = itemsToProcess.some((itm) => itm.id === img.id);
@@ -381,15 +373,10 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const chunk = async (currentIndex: number) => {
       if (currentIndex >= itemsToProcess.length) return;
       const item = itemsToProcess[currentIndex];
-
-      // run optimization
       await optimizeImage(item.id);
-
-      // trigger next slot in concurrency chain
       await chunk(currentIndex + concurrency);
     };
 
-    // Initialize parallel lines
     const promises: Promise<void>[] = [];
     for (let i = 0; i < Math.min(concurrency, itemsToProcess.length); i++) {
       promises.push(chunk(i));

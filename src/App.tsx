@@ -7,12 +7,10 @@ import { ShieldCheck, Layers, Cpu, Compass, HardDrive } from 'lucide-react';
 function DashboardContent() {
   const { images } = useImageStore();
 
-  // If we have loaded files, transition immediately to the immersive Squoosh-like workspace!
   if (images.length > 0) {
     return <SquooshWorkspace />;
   }
 
-  // Otherwise, present the elegant, centered Squoosh-inspired portal landing page
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-150 selection:bg-indigo-500/20 selection:text-indigo-400 font-sans flex flex-col justify-between">
       
