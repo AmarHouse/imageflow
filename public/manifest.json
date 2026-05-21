@@ -1,0 +1,16 @@
+{
+  "name": "ImageFlow - Otimizador de Imagens",
+  "short_name": "ImageFlow",
+  "description": "Otimizador de imagens inteligente com compressão AVIF e WebP",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

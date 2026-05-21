@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useImageStore } from '../store/ImageStoreContext';
-import { UploadCloud, Clipboard, FolderOpen } from 'lucide-react';
+import { Upload, Image as ImageIcon, FolderOpen, Clipboard } from 'lucide-react';
 
 export const UploadZone: React.FC = () => {
   const { addImages } = useImageStore();
@@ -36,7 +36,6 @@ export const UploadZone: React.FC = () => {
     }
   };
 
-  // Listens to clipboard paste
   useEffect(() => {
     const handlePaste = async (e: ClipboardEvent) => {
       if (!e.clipboardData) return;
@@ -61,34 +60,23 @@ export const UploadZone: React.FC = () => {
     return () => window.removeEventListener('paste', handlePaste);
   }, [addImages]);
 
-  const onButtonClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const onFolderClick = () => {
-    folderInputRef.current?.click();
-  };
+  const onButtonClick = () => fileInputRef.current?.click();
+  const onFolderClick = () => folderInputRef.current?.click();
 
   return (
     <div className="w-full">
       <div
-        id="upload-dropzone"
         onDragEnter={handleDrag}
         onDragOver={handleDrag}
         onDragLeave={handleDrag}
         onDrop={handleDrop}
-        className={`relative group flex flex-col items-center justify-center border border-dashed rounded-3xl p-10 md:p-14 text-center cursor-pointer transition-all duration-300 ${
-          isDragActive
-            ? 'border-indigo-500 bg-zinc-900/30 scale-[1.01] shadow-[0_0_30px_rgba(79,70,229,0.15)]'
-            : 'border-zinc-800 bg-zinc-900/10 hover:border-indigo-500/50 hover:bg-zinc-900/20'
-        }`}
         onClick={onButtonClick}
+        className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-10 cursor-pointer transition-all duration-300 ${
+          isDragActive
+            ? 'border-indigo-500 bg-indigo-500/5 scale-[1.01]'
+            : 'border-zinc-800/50 bg-zinc-900/20 hover:border-zinc-700/50 hover:bg-zinc-900/30'
+        }`}
       >
-        <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono font-bold uppercase tracking-wider pointer-events-none">
-          100% Client-Side
-        </div>
-
-        {/* Hidden File Inputs */}
         <input
           ref={fileInputRef}
           type="file"
@@ -105,57 +93,56 @@ export const UploadZone: React.FC = () => {
           directory=""
           multiple
           onChange={handleChange}
-          {...({} as any)} // bypass TypeScript non-standard attributes
+          {...({} as any)}
         />
 
-        <div className="relative mb-6">
-          <div className="absolute -inset-2 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-full blur-xl group-hover:opacity-100 opacity-60 transition-opacity" />
-          <div className="relative flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-xl shadow-[0_0_20px_rgba(79,70,229,0.4)] text-white group-hover:scale-105 transition-all duration-300">
-            <UploadCloud className="w-8 h-8" />
+        <div className="mb-5">
+          <div className="w-14 h-14 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto">
+            <Upload className="w-6 h-6 text-indigo-400" />
           </div>
         </div>
 
-        <h3 className="text-xl font-sans font-bold text-zinc-100 mb-2 tracking-tight">
-          Drag and drop your images here
+        <h3 className="text-base font-semibold text-zinc-100 mb-2">
+          Arraste imagens aqui
         </h3>
         
-        <p className="text-xs text-zinc-400 max-w-md mb-6 leading-relaxed">
-          Squeeze out maximum savings without compromising fidelity. Drag single files, selection, or directories. Supports <span className="font-mono text-indigo-400 font-semibold">AVIF</span>, 
-          <span className="font-mono text-indigo-400 font-semibold ml-1">WebP</span>, and <span className="font-mono text-indigo-400 font-semibold ml-1">JPEG/PNG</span>.
+        <p className="text-xs text-zinc-500 mb-6 text-center max-w-sm">
+          Solte seus arquivos ou clique para selecionar. Suporta 
+          <span className="text-indigo-400 font-medium"> AVIF</span>, 
+          <span className="text-indigo-400 font-medium ml-1">WebP</span>, 
+          <span className="text-indigo-400 font-medium ml-1">JPEG</span> e 
+          <span className="text-indigo-400 font-medium ml-1">PNG</span>.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
           <button
-            id="select-file-btn"
             type="button"
             onClick={onButtonClick}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-400 hover:bg-indigo-500 font-sans font-bold text-xs text-zinc-950 hover:text-white transition-all shadow-[0_4px_12px_rgba(129,140,248,0.25)] active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-medium transition-all active:scale-95 cursor-pointer"
           >
-            Choose files
+            <ImageIcon className="w-3.5 h-3.5" />
+            Selecionar arquivos
           </button>
           
           <button
-            id="select-folder-btn"
             type="button"
             onClick={onFolderClick}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-900/60 border border-zinc-800 text-zinc-300 font-sans font-medium text-xs active:scale-95 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 text-xs font-medium transition-all active:scale-95 cursor-pointer"
           >
-            <FolderOpen className="w-3.5 h-3.5 text-zinc-400" />
-            Upload folder
+            <FolderOpen className="w-3.5 h-3.5" />
+            Pasta
           </button>
         </div>
 
-        <div className="mt-8 flex items-center gap-4 justify-center text-[10px] font-mono text-zinc-500">
-          <div className="flex items-center gap-1.5 font-medium">
-            <Clipboard className="w-3.5 h-3.5 text-zinc-500" />
-            <span>Paste directly from clipboard (Ctrl+V)</span>
-          </div>
+        <div className="mt-6 flex items-center gap-2 text-[10px] text-zinc-600">
+          <Clipboard className="w-3 h-3" />
+          <span>Ou cole do clipboard (Ctrl+V)</span>
         </div>
 
         {isClipped && (
-          <div className="absolute inset-x-0 bottom-4 text-center animate-bounce">
-            <span className="px-3 py-1 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-xs font-mono">
-              Clipboard image detected and added! ✨
+          <div className="absolute inset-x-0 top-4 text-center animate-fade-in">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium">
+              Imagem colada com sucesso ✨
             </span>
           </div>
         )}
