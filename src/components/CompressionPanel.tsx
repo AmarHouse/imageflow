@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useImageStore } from '../store/ImageStoreContext';
-import { PRESETS, PresetType, ImageFormat, FitMode } from '../types';
-import { Settings2, RefreshCw, HelpCircle, Cpu, Sparkles, Layers, Trash2, Sliders, Crop, Droplets, Sun } from 'lucide-react';
+import { ImageFormat, FitMode } from '../types';
+import { Settings2, RefreshCw, HelpCircle, Cpu, Sparkles, Layers, Trash2, Sliders, Crop, Sun, Moon, Droplets, Contrast, FlipHorizontal, FlipVertical, RotateCw } from 'lucide-react';
 import { JSZipLoader } from './ZipExporter';
 
 export const CompressionPanel: React.FC = () => {
@@ -14,7 +14,6 @@ export const CompressionPanel: React.FC = () => {
     batchRenamePattern,
     setBatchRenamePattern,
     applyBatchRename,
-    optimizeAll,
     isProcessingAll,
   } = useImageStore();
 
@@ -46,11 +45,11 @@ export const CompressionPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Format Selector */}
+      {/* Format */}
       <div className="space-y-1.5">
-        <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider">Formato de saída</label>
+        <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider">Formato</label>
         <div className="grid grid-cols-2 gap-1.5">
-          {(['avif', 'webp'] as ImageFormat[]).map((fmt) => {
+          {(['avif', 'webp', 'jpeg', 'png'] as ImageFormat[]).map((fmt) => {
             const isActive = globalSettings.format === fmt;
             return (
               <button
@@ -70,7 +69,7 @@ export const CompressionPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Quality Slider */}
+      {/* Quality */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
@@ -93,7 +92,7 @@ export const CompressionPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Width Presets */}
+      {/* Width */}
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5">
           <Crop className="w-3 h-3 text-zinc-500" />
@@ -115,7 +114,6 @@ export const CompressionPanel: React.FC = () => {
             </button>
           ))}
         </div>
-        {/* Custom width input */}
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -149,7 +147,7 @@ export const CompressionPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Advanced Toggles */}
+      {/* Advanced Options */}
       <div className="space-y-2 pt-3 border-t border-zinc-700/50">
         <button
           onClick={() => setShowAdvanced(!showAdvanced)}
@@ -161,59 +159,227 @@ export const CompressionPanel: React.FC = () => {
 
         {showAdvanced && (
           <div className="space-y-2.5 animate-fade-in">
-            {/* Sharpen */}
-            <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group">
-              <span className="flex items-center gap-1.5">
-                <Sun className="w-3 h-3 text-zinc-500" />
-                Super nitidez
-              </span>
-              <div 
-                onClick={() => setGlobalSettings({ sharpen: !globalSettings.sharpen })}
-                className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
-                  globalSettings.sharpen ? 'bg-zinc-400' : 'bg-zinc-700'
-                }`}
-              >
-                <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
-                  globalSettings.sharpen ? 'right-0.5' : 'left-0.5'
-                }`} />
+            {/* Color Adjustments */}
+            <div className="space-y-2">
+              <label className="text-[8px] font-medium text-zinc-600 uppercase tracking-wider">Ajustes de cor</label>
+              
+              {/* Brightness */}
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-zinc-400 flex items-center gap-1">
+                  <Sun className="w-2.5 h-2.5" /> Brilho
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min="0"
+                    max="200"
+                    value={globalSettings.brightness}
+                    onChange={(e) => setGlobalSettings({ brightness: parseInt(e.target.value) })}
+                    className="w-20 h-1 bg-zinc-800 rounded appearance-none cursor-pointer"
+                  />
+                  <span className="text-[9px] font-mono text-zinc-500 w-6 text-right">{globalSettings.brightness}%</span>
+                </div>
               </div>
-            </label>
 
-            {/* Adaptive Compression */}
-            <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-zinc-500" />
-                Compressão adaptativa
-              </span>
-              <div 
-                onClick={() => setGlobalSettings({ adaptive: !globalSettings.adaptive })}
-                className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
-                  globalSettings.adaptive ? 'bg-zinc-400' : 'bg-zinc-700'
-                }`}
-              >
-                <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
-                  globalSettings.adaptive ? 'right-0.5' : 'left-0.5'
-                }`} />
+              {/* Contrast */}
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-zinc-400 flex items-center gap-1">
+                  <Contrast className="w-2.5 h-2.5" /> Contraste
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min="0"
+                    max="200"
+                    value={globalSettings.contrast}
+                    onChange={(e) => setGlobalSettings({ contrast: parseInt(e.target.value) })}
+                    className="w-20 h-1 bg-zinc-800 rounded appearance-none cursor-pointer"
+                  />
+                  <span className="text-[9px] font-mono text-zinc-500 w-6 text-right">{globalSettings.contrast}%</span>
+                </div>
               </div>
-            </label>
 
-            {/* Remove Metadata */}
-            <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group">
-              <span className="flex items-center gap-1.5">
-                <Layers className="w-3 h-3 text-zinc-500" />
-                Remover metadados
-              </span>
-              <div 
-                onClick={() => setGlobalSettings({ removeMetadata: !globalSettings.removeMetadata })}
-                className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
-                  globalSettings.removeMetadata ? 'bg-zinc-400' : 'bg-zinc-700'
-                }`}
-              >
-                <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
-                  globalSettings.removeMetadata ? 'right-0.5' : 'left-0.5'
-                }`} />
+              {/* Saturation */}
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-zinc-400 flex items-center gap-1">
+                  <Droplets className="w-2.5 h-2.5" /> Saturação
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min="0"
+                    max="200"
+                    value={globalSettings.saturation}
+                    onChange={(e) => setGlobalSettings({ saturation: parseInt(e.target.value) })}
+                    className="w-20 h-1 bg-zinc-800 rounded appearance-none cursor-pointer"
+                  />
+                  <span className="text-[9px] font-mono text-zinc-500 w-6 text-right">{globalSettings.saturation}%</span>
+                </div>
               </div>
-            </label>
+            </div>
+
+            {/* Effects */}
+            <div className="space-y-2 pt-2 border-t border-zinc-800/30">
+              <label className="text-[8px] font-medium text-zinc-600 uppercase tracking-wider">Efeitos</label>
+              
+              {/* Blur */}
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-zinc-400 flex items-center gap-1">
+                  <Moon className="w-2.5 h-2.5" /> Desfoque
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value={globalSettings.blur}
+                    onChange={(e) => setGlobalSettings({ blur: parseFloat(e.target.value) })}
+                    className="w-20 h-1 bg-zinc-800 rounded appearance-none cursor-pointer"
+                  />
+                  <span className="text-[9px] font-mono text-zinc-500 w-6 text-right">{globalSettings.blur}</span>
+                </div>
+              </div>
+
+              {/* Toggles */}
+              <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group pt-1">
+                <span className="flex items-center gap-1.5 group-hover:text-zinc-200 transition-colors">
+                  <Sun className="w-2.5 h-2.5 text-zinc-500" />
+                  Super nitidez
+                </span>
+                <div 
+                  onClick={() => setGlobalSettings({ sharpen: !globalSettings.sharpen })}
+                  className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
+                    globalSettings.sharpen ? 'bg-zinc-400' : 'bg-zinc-700'
+                  }`}
+                >
+                  <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
+                    globalSettings.sharpen ? 'right-0.5' : 'left-0.5'
+                  }`} />
+                </div>
+              </label>
+
+              <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group">
+                <span className="flex items-center gap-1.5 group-hover:text-zinc-200 transition-colors">
+                  <Moon className="w-2.5 h-2.5 text-zinc-500" />
+                  Preto e branco
+                </span>
+                <div 
+                  onClick={() => setGlobalSettings({ grayscale: !globalSettings.grayscale })}
+                  className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
+                    globalSettings.grayscale ? 'bg-zinc-400' : 'bg-zinc-700'
+                  }`}
+                >
+                  <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
+                    globalSettings.grayscale ? 'right-0.5' : 'left-0.5'
+                  }`} />
+                </div>
+              </label>
+            </div>
+
+            {/* Transform */}
+            <div className="space-y-2 pt-2 border-t border-zinc-800/30">
+              <label className="text-[8px] font-medium text-zinc-600 uppercase tracking-wider">Transformações</label>
+              
+              {/* Rotate */}
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-zinc-400 flex items-center gap-1">
+                  <RotateCw className="w-2.5 h-2.5" /> Rotação
+                </span>
+                <div className="flex gap-1">
+                  {[0, 90, 180, 270].map((deg) => (
+                    <button
+                      key={deg}
+                      type="button"
+                      onClick={() => setGlobalSettings({ rotateDegree: deg })}
+                      className={`px-2 py-1 rounded text-[8px] font-medium transition-all cursor-pointer ${
+                        globalSettings.rotateDegree === deg
+                          ? 'bg-zinc-700 text-zinc-200'
+                          : 'bg-zinc-800 text-zinc-500 hover:text-zinc-300'
+                      }`}
+                    >
+                      {deg}°
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Flip */}
+              <div className="flex gap-2 pt-1">
+                <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group flex-1">
+                  <span className="flex items-center gap-1.5 group-hover:text-zinc-200 transition-colors">
+                    <FlipHorizontal className="w-2.5 h-2.5" />
+                    Espelhar H
+                  </span>
+                  <div 
+                    onClick={() => setGlobalSettings({ flipHorizontal: !globalSettings.flipHorizontal })}
+                    className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
+                      globalSettings.flipHorizontal ? 'bg-zinc-400' : 'bg-zinc-700'
+                    }`}
+                  >
+                    <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
+                      globalSettings.flipHorizontal ? 'right-0.5' : 'left-0.5'
+                    }`} />
+                  </div>
+                </label>
+
+                <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group flex-1">
+                  <span className="flex items-center gap-1.5 group-hover:text-zinc-200 transition-colors">
+                    <FlipVertical className="w-2.5 h-2.5" />
+                    Espelhar V
+                  </span>
+                  <div 
+                    onClick={() => setGlobalSettings({ flipVertical: !globalSettings.flipVertical })}
+                    className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
+                      globalSettings.flipVertical ? 'bg-zinc-400' : 'bg-zinc-700'
+                    }`}
+                  >
+                    <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
+                      globalSettings.flipVertical ? 'right-0.5' : 'left-0.5'
+                    }`} />
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* Optimization */}
+            <div className="space-y-2 pt-2 border-t border-zinc-800/30">
+              <label className="text-[8px] font-medium text-zinc-600 uppercase tracking-wider">Otimização</label>
+              
+              <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group">
+                <span className="flex items-center gap-1.5 group-hover:text-zinc-200 transition-colors">
+                  <Sparkles className="w-2.5 h-2.5" />
+                  Compressão adaptativa
+                </span>
+                <div 
+                  onClick={() => setGlobalSettings({ adaptive: !globalSettings.adaptive })}
+                  className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
+                    globalSettings.adaptive ? 'bg-zinc-400' : 'bg-zinc-700'
+                  }`}
+                >
+                  <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
+                    globalSettings.adaptive ? 'right-0.5' : 'left-0.5'
+                  }`} />
+                </div>
+              </label>
+
+              <label className="flex items-center justify-between text-[10px] text-zinc-400 cursor-pointer group">
+                <span className="flex items-center gap-1.5 group-hover:text-zinc-200 transition-colors">
+                  <Layers className="w-2.5 h-2.5" />
+                  Remover metadados
+                </span>
+                <div 
+                  onClick={() => setGlobalSettings({ removeMetadata: !globalSettings.removeMetadata })}
+                  className={`w-6 h-3 rounded-full relative transition-colors cursor-pointer ${
+                    globalSettings.removeMetadata ? 'bg-zinc-400' : 'bg-zinc-700'
+                  }`}
+                >
+                  <div className={`absolute top-0.5 w-2 h-2 bg-white rounded-full transition-all ${
+                    globalSettings.removeMetadata ? 'right-0.5' : 'left-0.5'
+                  }`} />
+                </div>
+              </label>
+            </div>
           </div>
         )}
       </div>
@@ -261,7 +427,6 @@ export const CompressionPanel: React.FC = () => {
 
       {/* Actions */}
       <div className="pt-3 border-t border-zinc-700/50 space-y-1.5">
-        {/* Aplicar a todas */}
         <button
           onClick={applyGlobalToAll}
           disabled={images.length === 0}
@@ -271,7 +436,6 @@ export const CompressionPanel: React.FC = () => {
           Aplicar a todas
         </button>
 
-        {/* Limpar */}
         <button
           onClick={clearAll}
           disabled={images.length === 0}
@@ -281,7 +445,6 @@ export const CompressionPanel: React.FC = () => {
           Limpar tudo
         </button>
 
-        {/* Workers info */}
         <div className="px-3 py-2 rounded bg-zinc-800/50 border border-zinc-700/50">
           <div className="flex items-center gap-1.5 mb-1.5">
             <Cpu className="w-2.5 h-2.5 text-zinc-500" />

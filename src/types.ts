@@ -1,9 +1,6 @@
-export type ImageFormat = 'avif' | 'webp';
-
+export type ImageFormat = 'avif' | 'webp' | 'jpeg' | 'png';
 export type FitMode = 'contain' | 'cover' | 'inside';
-
 export type PresetType = 'instagram' | 'hero' | 'thumbnail' | 'ecommerce' | 'blog' | 'custom';
-
 export type ContentCategory = 'photo' | 'ui' | 'logo' | 'unknown';
 
 export interface ImageSettings {
@@ -15,6 +12,14 @@ export interface ImageSettings {
   adaptiveCompression: boolean;
   removeMetadata: boolean;
   sharpen: boolean;
+  blur: number;
+  grayscale: boolean;
+  contrast: number;
+  brightness: number;
+  saturation: number;
+  flipHorizontal: boolean;
+  flipVertical: boolean;
+  rotateDegree: number;
   customName: string;
   watermarkText?: string;
   watermarkFont?: string;

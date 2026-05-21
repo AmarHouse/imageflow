@@ -9,6 +9,14 @@ interface GlobalSettings {
   fit: FitMode;
   adaptive: boolean;
   sharpen: boolean;
+  blur: number;
+  grayscale: boolean;
+  contrast: number;
+  brightness: number;
+  saturation: number;
+  flipHorizontal: boolean;
+  flipVertical: boolean;
+  rotateDegree: number;
   removeMetadata: boolean;
   generateVariants: boolean;
 }
@@ -57,6 +65,14 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     fit: 'inside',
     adaptive: true,
     sharpen: false,
+    blur: 0,
+    grayscale: false,
+    contrast: 100,
+    brightness: 100,
+    saturation: 100,
+    flipHorizontal: false,
+    flipVertical: false,
+    rotateDegree: 0,
     removeMetadata: true,
     generateVariants: false,
   });
@@ -85,10 +101,6 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     setImages((prev) =>
       prev.map((img) => {
-        const newFormat = settings.format ?? img.settings.format;
-        const newQuality = settings.quality ?? img.settings.quality;
-        const newFit = settings.fit ?? img.settings.fit;
-
         const targetWidth = settings.width !== undefined
           ? (img.originalWidth > settings.width ? settings.width : img.originalWidth)
           : img.settings.targetWidth;
@@ -100,11 +112,19 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             ...img.settings,
             targetWidth,
             targetHeight,
-            format: newFormat,
-            quality: newQuality,
-            fit: newFit,
+            format: settings.format ?? img.settings.format,
+            quality: settings.quality ?? img.settings.quality,
+            fit: settings.fit ?? img.settings.fit,
             adaptiveCompression: settings.adaptive !== undefined ? settings.adaptive : img.settings.adaptiveCompression,
             sharpen: settings.sharpen !== undefined ? settings.sharpen : img.settings.sharpen,
+            blur: settings.blur !== undefined ? settings.blur : img.settings.blur,
+            grayscale: settings.grayscale !== undefined ? settings.grayscale : img.settings.grayscale,
+            contrast: settings.contrast !== undefined ? settings.contrast : img.settings.contrast,
+            brightness: settings.brightness !== undefined ? settings.brightness : img.settings.brightness,
+            saturation: settings.saturation !== undefined ? settings.saturation : img.settings.saturation,
+            flipHorizontal: settings.flipHorizontal !== undefined ? settings.flipHorizontal : img.settings.flipHorizontal,
+            flipVertical: settings.flipVertical !== undefined ? settings.flipVertical : img.settings.flipVertical,
+            rotateDegree: settings.rotateDegree !== undefined ? settings.rotateDegree : img.settings.rotateDegree,
             removeMetadata: settings.removeMetadata !== undefined ? settings.removeMetadata : img.settings.removeMetadata,
           },
           status: 'pending',
@@ -155,6 +175,14 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             adaptiveCompression: globalSettings.adaptive,
             removeMetadata: globalSettings.removeMetadata,
             sharpen: globalSettings.sharpen,
+            blur: globalSettings.blur,
+            grayscale: globalSettings.grayscale,
+            contrast: globalSettings.contrast,
+            brightness: globalSettings.brightness,
+            saturation: globalSettings.saturation,
+            flipHorizontal: globalSettings.flipHorizontal,
+            flipVertical: globalSettings.flipVertical,
+            rotateDegree: globalSettings.rotateDegree,
             customName: file.name,
             watermarkText: '',
             watermarkFont: 'Arial, sans-serif',
@@ -238,6 +266,14 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             adaptiveCompression: globalSettings.adaptive,
             removeMetadata: globalSettings.removeMetadata,
             sharpen: globalSettings.sharpen,
+            blur: globalSettings.blur,
+            grayscale: globalSettings.grayscale,
+            contrast: globalSettings.contrast,
+            brightness: globalSettings.brightness,
+            saturation: globalSettings.saturation,
+            flipHorizontal: globalSettings.flipHorizontal,
+            flipVertical: globalSettings.flipVertical,
+            rotateDegree: globalSettings.rotateDegree,
             customName: img.settings.customName || img.name,
           },
           status: 'pending',
@@ -268,6 +304,14 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             quality: sourceImage.settings.quality,
             adaptiveCompression: sourceImage.settings.adaptiveCompression,
             sharpen: sourceImage.settings.sharpen,
+            blur: sourceImage.settings.blur,
+            grayscale: sourceImage.settings.grayscale,
+            contrast: sourceImage.settings.contrast,
+            brightness: sourceImage.settings.brightness,
+            saturation: sourceImage.settings.saturation,
+            flipHorizontal: sourceImage.settings.flipHorizontal,
+            flipVertical: sourceImage.settings.flipVertical,
+            rotateDegree: sourceImage.settings.rotateDegree,
             removeMetadata: sourceImage.settings.removeMetadata,
             watermarkText: sourceImage.settings.watermarkText,
             watermarkFont: sourceImage.settings.watermarkFont,
@@ -301,6 +345,11 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         item.settings.quality,
         item.settings.adaptiveCompression,
         item.settings.sharpen,
+        item.settings.blur,
+        item.settings.grayscale,
+        item.settings.contrast,
+        item.settings.brightness,
+        item.settings.saturation,
         item.settings.removeMetadata,
         item.originalSize,
         (progress) => {
@@ -312,7 +361,10 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         item.settings.watermarkFont,
         item.settings.watermarkSize,
         item.settings.watermarkColor,
-        item.settings.watermarkOpacity
+        item.settings.watermarkOpacity,
+        item.settings.flipHorizontal,
+        item.settings.flipVertical,
+        item.settings.rotateDegree
       );
 
       if (globalSettings.generateVariants) {
