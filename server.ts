@@ -45,6 +45,14 @@ async function startServer() {
 
       let pipeline = sharp(buffer);
 
+      // Get image metadata first
+      let metadata;
+      try {
+        metadata = await pipeline.metadata();
+      } catch (err) {
+        return res.status(400).json({ error: 'Invalid image data' });
+      }
+
       // 1. Metadata settings
       if (!removeMetadata) {
         pipeline = pipeline.withMetadata();
@@ -71,9 +79,8 @@ async function startServer() {
 
       // 3.5. Dynamic watermark composite overlay (Lower-Left Corner)
       if (watermarkText && watermarkText.trim() !== '') {
-        const metadata = await pipeline.metadata();
-        const imgWidth = metadata.width || width || 800;
-        const imgHeight = metadata.height || height || 600;
+        const imgWidth = width || metadata.width || 800;
+        const imgHeight = height || metadata.height || 600;
 
         const size = watermarkSize || 24;
         const font = watermarkFont || 'Arial, sans-serif';
@@ -119,21 +126,28 @@ async function startServer() {
       }
 
       // 4. Set Format configuration & Quality
+      // Ensure we always process the image in the correct color space for AVIF
       if (format === 'avif') {
-        pipeline = pipeline.avif({ quality: Math.round(quality), effort: 4 });
+        pipeline = pipeline
+          .toColorspace('srgb')
+          .avif({ quality: Math.round(quality), effort: 4 });
       } else {
-        pipeline = pipeline.webp({ quality: Math.round(quality) });
+        pipeline = pipeline
+          .toColorspace('srgb')
+          .webp({ quality: Math.round(quality) });
       }
 
       const outputBuffer = await pipeline.toBuffer();
       const outputBase64 = outputBuffer.toString('base64');
-      const outputMime = `image/${format}`;
+      const outputMime = format === 'avif' ? 'image/avif' : 'image/webp';
 
       return res.json({
         success: true,
         image: `data:${outputMime};base64,${outputBase64}`,
         format,
         size: outputBuffer.length,
+        // Add the output MIME type so the client can verify
+        mimeType: outputMime,
       });
     } catch (error: any) {
       console.error('Server sharp compression error:', error);

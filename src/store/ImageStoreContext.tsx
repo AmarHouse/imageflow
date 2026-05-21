@@ -52,7 +52,7 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const [globalSettings, setGlobalSettingsState] = useState<GlobalSettings>({
     width: 1200,
-    format: 'webp',
+    format: 'avif',
     quality: 80,
     fit: 'inside',
     adaptive: true,
@@ -151,7 +151,7 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
               (img.naturalWidth > globalSettings.width ? globalSettings.width : img.naturalWidth) / ratio
             ),
             fit: globalSettings.fit,
-            format: category === 'logo' ? 'webp' : globalSettings.format, // Smart defaults Based on Category!
+            format: globalSettings.format,
             quality: globalSettings.quality,
             adaptiveCompression: globalSettings.adaptive,
             removeMetadata: globalSettings.removeMetadata,
@@ -282,7 +282,7 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           // Set back to pending so that when they re-run optimizeAll, it has the fresh settings!
           status: 'pending',
         };
-      });
+      })
     });
   }, []);
 

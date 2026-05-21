@@ -84,7 +84,6 @@ export function autoDetectContentType(img: HTMLImageElement, name: string): Cont
   const data = imgData.data;
 
   let transparentPixels = 0;
-  let uniqueColorCount = 0;
   // Let's count some representative pixels
   const colorMap = new Set<string>();
 
@@ -137,7 +136,6 @@ export function resizeCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 
-  // Calculate coordinates to fit/cover
   let sw = 'naturalWidth' in source ? (source as HTMLImageElement).naturalWidth : (source as HTMLCanvasElement).width;
   let sh = 'naturalHeight' in source ? (source as HTMLImageElement).naturalHeight : (source as HTMLCanvasElement).height;
 
@@ -146,29 +144,10 @@ export function resizeCanvas(
   let dw = targetWidth;
   let dh = targetHeight;
 
-  if (fit === 'cover') {
-    const sourceRatio = sw / sh;
-    const targetRatio = targetWidth / targetHeight;
-    if (sourceRatio > targetRatio) {
-      // clip source horizontally
-      const newWidth = sh * targetRatio;
-      const offset = (sw - newWidth) / 2;
-      sw = newWidth;
-      // Start clipping at center
-      // Since advanced clipping requires drawing with sub-dimensions, we scale first:
-    } else {
-      // clip source vertically
-      const newHeight = sw / targetRatio;
-      const offset = (sh - newHeight) / 2;
-      sh = newHeight;
-    }
-  }
-
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, targetWidth, targetHeight);
 
   // For very high-quality resize downscales, we iteratively downscale by 50% steps (multi-step downsampling)
-  // This avoids pixelation/aliasing and maintains sharpness.
   let currentCanvas = document.createElement('canvas');
   currentCanvas.width = 'naturalWidth' in source ? (source as HTMLImageElement).naturalWidth : (source as HTMLCanvasElement).width;
   currentCanvas.height = 'naturalHeight' in source ? (source as HTMLImageElement).naturalHeight : (source as HTMLCanvasElement).height;
@@ -199,7 +178,6 @@ export function resizeCanvas(
     dh = sh * ratio;
     dx = (targetWidth - dw) / 2;
     dy = (targetHeight - dh) / 2;
-    // Overwrite canvas size for inside/contain to not add black or white borders unless cover is explicitly asked
     canvas.width = Math.round(dw);
     canvas.height = Math.round(dh);
     ctx.drawImage(currentCanvas, 0, 0, currentCanvas.width, currentCanvas.height, 0, 0, canvas.width, canvas.height);
@@ -266,8 +244,12 @@ export function applySharpen(ctx: CanvasRenderingContext2D, width: number, heigh
  */
 export function canvasToBlob(canvas: HTMLCanvasElement, format: ImageFormat, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    let mimeType = 'image/webp';
-    if (format === 'avif') mimeType = 'image/avif';
+    let mimeType: string;
+    if (format === 'avif') {
+      mimeType = 'image/avif';
+    } else {
+      mimeType = 'image/webp';
+    }
 
     // Quality parameters are mapped between 0.0 and 1.0
     const qValue = quality / 100;
@@ -275,27 +257,21 @@ export function canvasToBlob(canvas: HTMLCanvasElement, format: ImageFormat, qua
     canvas.toBlob(
       (blob) => {
         if (blob) {
-          // If we requested AVIF or WebP but the browser silently gave us a PNG (fallback due to lack of support)
-          if (mimeType !== blob.type && blob.type === 'image/png') {
-            if (format === 'avif') {
-              console.warn('AVIF encoding not supported natively in this browser, falling back to WebP...');
-              // Let's encode as WebP instead, which has wide modern support!
-              canvasToBlob(canvas, 'webp', quality).then(resolve).catch(reject);
-            } else {
-              // WebP unsupported as well, return PNG container
-              resolve(blob);
-            }
+          // If we requested AVIF but the browser silently gave us a PNG (fallback due to lack of support)
+          if (format === 'avif' && blob.type === 'image/png') {
+            console.warn('AVIF encoding not supported natively in this browser, falling back to WebP...');
+            // Let's encode as WebP instead, which has wide modern support!
+            canvasToBlob(canvas, 'webp', quality).then(resolve).catch(reject);
           } else {
+            // Ensure the blob type matches the requested format
+            if (format === 'avif' && blob.type === 'image/webp') {
+              // Browser doesn't support AVIF, this is fine - WebP fallback
+              console.warn('Browser does not support AVIF encoding, using WebP fallback');
+            }
             resolve(blob);
           }
         } else {
-          // If blob itself is null
-          if (format === 'avif') {
-            console.warn('AVIF encoding failed, falling back to WebP...');
-            canvasToBlob(canvas, 'webp', quality).then(resolve).catch(reject);
-          } else {
-            reject(new Error('Failed to encode canvas to blob'));
-          }
+          reject(new Error('Failed to encode canvas to blob'));
         }
       },
       mimeType,
@@ -486,7 +462,9 @@ export async function optimizeSingleImage(
 
     progressCallback(90);
 
-    const resMime = `image/${format}`;
+    // Use the format returned by the API or fallback to requested format
+    const actualFormat = data.format || format;
+    const resMime = `image/${actualFormat}`;
     const resBase64 = data.image.split(';base64,')[1];
     const byteCharacters = atob(resBase64);
     const byteNumbers = new Array(byteCharacters.length);
@@ -521,7 +499,7 @@ export async function optimizeSingleImage(
       height: finalH,
       reduction: Math.max(0, ((originalSize - finalBlob.size) / originalSize) * 100),
       url: url,
-      format: format,
+      format: actualFormat as ImageFormat,
       duration: parseFloat(duration.toFixed(2)),
     };
 
@@ -531,12 +509,28 @@ export async function optimizeSingleImage(
   } catch (apiErr) {
     console.error('API optimization failed, running in-browser canvas backup...', apiErr);
     progressCallback(80);
+    
+    // Determine format for fallback - if AVIF is not supported, use WebP
+    let fallbackFormat: ImageFormat = format;
+    try {
+      const testCanvas = document.createElement('canvas');
+      testCanvas.width = 1;
+      testCanvas.height = 1;
+      const testBlob = await new Promise<Blob | null>((resolve) => testCanvas.toBlob(resolve, 'image/avif', 0.1));
+      if (!testBlob || testBlob.type !== 'image/avif') {
+        console.warn('AVIF not supported in browser, falling back to WebP for client-side processing');
+        fallbackFormat = 'webp';
+      }
+    } catch {
+      fallbackFormat = 'webp';
+    }
+    
     const backupResized = resizeCanvas(img, targetWidth, targetHeight, fit);
     const backupCtx = backupResized.getContext('2d');
     if (sharpen && backupCtx) {
       applySharpen(backupCtx, backupResized.width, backupResized.height, 0.12);
     }
-    const backupBlob = await canvasToBlob(backupResized, format, quality);
+    const backupBlob = await canvasToBlob(backupResized, fallbackFormat, quality);
     const backupUrl = URL.createObjectURL(backupBlob);
     const backupDuration = (performance.now() - startTime) / 1000;
 
@@ -546,7 +540,7 @@ export async function optimizeSingleImage(
       height: backupResized.height,
       reduction: Math.max(0, ((originalSize - backupBlob.size) / originalSize) * 100),
       url: backupUrl,
-      format: backupBlob.type.replace('image/', '') as ImageFormat,
+      format: fallbackFormat,
       duration: parseFloat(backupDuration.toFixed(2)),
     };
 
@@ -655,6 +649,7 @@ export async function generateVariants(
       });
       const data = await res.json();
       if (data.success && data.image) {
+        const actualFormat = data.format || format;
         const resBase64 = data.image.split(';base64,')[1];
         const byteCharacters = atob(resBase64);
         const byteNumbers = new Array(byteCharacters.length);
@@ -662,15 +657,15 @@ export async function generateVariants(
           byteNumbers[i] = byteCharacters.charCodeAt(i);
         }
         const byteArray = new Uint8Array(byteNumbers);
-        blob = new Blob([byteArray], { type: `image/${format}` });
+        blob = new Blob([byteArray], { type: `image/${actualFormat}` });
         finalUrl = URL.createObjectURL(blob);
       } else {
         throw new Error('API variant failed');
       }
     } catch (err) {
-      console.warn('API variant failed, falling back to local canvas WebP fallback...', err);
+      console.warn('API variant failed, falling back to local canvas fallback...', err);
       const canvas = resizeCanvas(img, w, calculatedHeight, fit);
-      blob = await canvasToBlob(canvas, 'webp', quality);
+      blob = await canvasToBlob(canvas, format, quality);
       finalUrl = URL.createObjectURL(blob);
     }
 
@@ -679,7 +674,7 @@ export async function generateVariants(
       height: calculatedHeight,
       size: blob.size,
       url: finalUrl,
-      format: format === 'avif' ? (blob.type.replace('image/', '') as ImageFormat) : format,
+      format: format,
     };
   }
 
