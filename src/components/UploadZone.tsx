@@ -23,7 +23,6 @@ export const UploadZone: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragActive(false);
-
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       await addImages(e.dataTransfer.files);
     }
@@ -41,21 +40,18 @@ export const UploadZone: React.FC = () => {
       if (!e.clipboardData) return;
       const files: File[] = [];
       const items = e.clipboardData.items;
-      
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.indexOf('image') !== -1) {
           const file = items[i].getAsFile();
           if (file) files.push(file);
         }
       }
-
       if (files.length > 0) {
         setIsClipped(true);
         await addImages(files);
         setTimeout(() => setIsClipped(false), 2000);
       }
     };
-
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
   }, [addImages]);
@@ -71,10 +67,10 @@ export const UploadZone: React.FC = () => {
         onDragLeave={handleDrag}
         onDrop={handleDrop}
         onClick={onButtonClick}
-        className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-10 cursor-pointer transition-all duration-300 ${
+        className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-lg p-10 cursor-pointer transition-all duration-300 ${
           isDragActive
-            ? 'border-indigo-500 bg-indigo-500/5 scale-[1.01]'
-            : 'border-zinc-800/50 bg-zinc-900/20 hover:border-zinc-700/50 hover:bg-zinc-900/30'
+            ? 'border-zinc-500 bg-zinc-800/30 scale-[1.01]'
+            : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-600 hover:bg-zinc-900/70'
         }`}
       >
         <input
@@ -97,28 +93,28 @@ export const UploadZone: React.FC = () => {
         />
 
         <div className="mb-5">
-          <div className="w-14 h-14 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto">
-            <Upload className="w-6 h-6 text-indigo-400" />
+          <div className="w-14 h-14 rounded bg-zinc-800 border border-zinc-700 flex items-center justify-center mx-auto">
+            <Upload className="w-6 h-6 text-zinc-400" />
           </div>
         </div>
 
-        <h3 className="text-base font-semibold text-zinc-100 mb-2">
+        <h3 className="text-base font-medium text-zinc-200 mb-2">
           Arraste imagens aqui
         </h3>
         
         <p className="text-xs text-zinc-500 mb-6 text-center max-w-sm">
           Solte seus arquivos ou clique para selecionar. Suporta 
-          <span className="text-indigo-400 font-medium"> AVIF</span>, 
-          <span className="text-indigo-400 font-medium ml-1">WebP</span>, 
-          <span className="text-indigo-400 font-medium ml-1">JPEG</span> e 
-          <span className="text-indigo-400 font-medium ml-1">PNG</span>.
+          <span className="text-zinc-400 font-medium"> AVIF</span>, 
+          <span className="text-zinc-400 font-medium ml-1">WebP</span>, 
+          <span className="text-zinc-400 font-medium ml-1">JPEG</span> e 
+          <span className="text-zinc-400 font-medium ml-1">PNG</span>.
         </p>
 
         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={onButtonClick}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-medium transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-xs font-medium transition-all active:scale-95 cursor-pointer"
           >
             <ImageIcon className="w-3.5 h-3.5" />
             Selecionar arquivos
@@ -127,7 +123,7 @@ export const UploadZone: React.FC = () => {
           <button
             type="button"
             onClick={onFolderClick}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 text-xs font-medium transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 rounded border border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 text-xs font-medium transition-all active:scale-95 cursor-pointer"
           >
             <FolderOpen className="w-3.5 h-3.5" />
             Pasta
@@ -141,8 +137,8 @@ export const UploadZone: React.FC = () => {
 
         {isClipped && (
           <div className="absolute inset-x-0 top-4 text-center animate-fade-in">
-            <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium">
-              Imagem colada com sucesso ✨
+            <span className="px-3 py-1 rounded-full bg-zinc-700 text-zinc-300 border border-zinc-600 text-xs font-medium">
+              Imagem colada com sucesso ✓
             </span>
           </div>
         )}

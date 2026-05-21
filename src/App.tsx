@@ -12,36 +12,36 @@ function DashboardContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 font-sans flex flex-col">
+    <div className="min-h-screen bg-zinc-950 text-zinc-300 font-sans flex flex-col">
       {/* Simplified navigation */}
       <header className="border-b border-zinc-800/30 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-indigo-600/90 rounded-lg flex items-center justify-center">
-            <Image className="w-4 h-4 text-white" />
+          <div className="w-8 h-8 bg-zinc-700 rounded-lg flex items-center justify-center">
+            <Image className="w-4 h-4 text-zinc-200" />
           </div>
-          <span className="text-sm font-semibold text-zinc-100 tracking-tight">ImageFlow</span>
+          <span className="text-sm font-semibold text-zinc-200 tracking-tight">ImageFlow</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-[11px] text-zinc-500 font-medium">v1.0</span>
-          <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:text-zinc-300 transition-colors">
+          <span className="text-[11px] text-zinc-600 font-medium">v1.0</span>
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-zinc-600 hover:text-zinc-300 transition-colors">
             <Github className="w-4 h-4" />
           </a>
         </div>
       </header>
 
-      {/* Main content - centered, clean, image-first */}
+      {/* Main content */}
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 max-w-2xl mx-auto w-full">
         {/* Hero section */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[11px] text-indigo-400 font-medium mb-6">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-400 font-medium mb-6">
             <Sparkles className="w-3 h-3" />
             100% local & seguro
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-3">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-100 mb-3">
             Compressão de imagens<br />
-            <span className="text-indigo-400">inteligente e moderna</span>
+            <span className="text-zinc-400">inteligente e moderna</span>
           </h1>
-          <p className="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-zinc-500 max-w-md mx-auto leading-relaxed">
             Arraste suas imagens para otimizar em AVIF ou WebP com qualidade perceptual. 
             Processamento 100% local — nada sai do seu computador.
           </p>
@@ -52,30 +52,30 @@ function DashboardContent() {
           <UploadZone />
         </div>
 
-        {/* Feature cards - clean, minimal */}
+        {/* Feature cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
-          <div className="p-4 rounded-xl bg-zinc-900/50 border border-zinc-800/30">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center mb-3">
-              <Shield className="w-4 h-4 text-indigo-400" />
+          <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+            <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center mb-3">
+              <Shield className="w-4 h-4 text-zinc-400" />
             </div>
-            <h3 className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider mb-1">Privacidade total</h3>
-            <p className="text-[12px] text-zinc-500 leading-relaxed">Processamento 100% local. Suas imagens nunca saem do navegador.</p>
+            <h3 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Privacidade total</h3>
+            <p className="text-[12px] text-zinc-600 leading-relaxed">Processamento 100% local. Suas imagens nunca saem do navegador.</p>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-900/50 border border-zinc-800/30">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-3">
-              <Layers className="w-4 h-4 text-emerald-400" />
+          <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+            <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center mb-3">
+              <Layers className="w-4 h-4 text-zinc-400" />
             </div>
-            <h3 className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider mb-1">AVIF & WebP</h3>
-            <p className="text-[12px] text-zinc-500 leading-relaxed">Compressão de última geração com qualidade perceptual adaptativa.</p>
+            <h3 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">AVIF & WebP</h3>
+            <p className="text-[12px] text-zinc-600 leading-relaxed">Compressão de última geração com qualidade perceptual adaptativa.</p>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-900/50 border border-zinc-800/30">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center mb-3">
-              <Palette className="w-4 h-4 text-amber-400" />
+          <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+            <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center mb-3">
+              <Palette className="w-4 h-4 text-zinc-400" />
             </div>
-            <h3 className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider mb-1">Comparação visual</h3>
-            <p className="text-[12px] text-zinc-500 leading-relaxed">Compare original e otimizado em tempo real com slider interativo.</p>
+            <h3 className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Comparação visual</h3>
+            <p className="text-[12px] text-zinc-600 leading-relaxed">Compare original e otimizado em tempo real com slider interativo.</p>
           </div>
         </div>
       </main>
