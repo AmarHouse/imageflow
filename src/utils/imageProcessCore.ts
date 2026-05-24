@@ -18,60 +18,53 @@ function supportsCanvasFormat(format: ImageFormat): boolean {
 }
 
 /**
+ * Verifica se o browser suporta AVIF nativamente via toBlob
+ */
+function browserSupportsAvif(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    let supported = false;
+    canvas.toBlob((blob) => {
+      // Se callback recebe null, AVIF não é suportado
+      supported = blob !== null && blob.type === 'image/avif';
+    }, 'image/avif', 0.1);
+    return supported;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Converte canvas para Blob com fallbacks inteligentes por formato.
- * O toBlob padrão não suporta AVIF — então temos que usar toDataURL e converter.
+ * AVIF só funciona se o browser suportar nativamente. Caso contrário, usa WebP.
  */
 async function canvasToBlobWithFallback(
   canvas: HTMLCanvasElement,
   format: ImageFormat,
   quality: number
 ): Promise<{ blob: Blob; actualFormat: ImageFormat }> {
-  const mimeType = `image/${format}`;
-  
-  // Tenta primeiro com toBlob padrão (funciona para webp, jpeg, png)
-  if (format !== 'avif') {
-    const blob = await canvasToBlob(canvas, format, quality);
-    return { blob, actualFormat: format };
-  }
-  
-  // Para AVIF: tenta encode direto. Se falhar, converte via dataURL
-  try {
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(
-        (b) => resolve(b),
-        'image/avif',
-        quality / 100
-      );
-    });
-    if (blob) {
-      return { blob, actualFormat: 'avif' };
-    }
-    console.warn('AVIF toBlob returned null, trying dataURL approach...');
-  } catch (e) {
-    console.warn('AVIF toBlob failed, trying dataURL approach...');
-  }
-  
-  // Fallback: gera AVIF via toDataURL + base64 -> Blob
-  try {
-    const dataUrl = canvas.toDataURL('image/avif', quality / 100);
-    if (dataUrl.indexOf('image/avif') === 0) {
-      const base64 = dataUrl.split(',')[1];
-      const byteChars = atob(base64);
-      const bytes = new Uint8Array(byteChars.length);
-      for (let i = 0; i < byteChars.length; i++) {
-        bytes[i] = byteChars.charCodeAt(i);
+  // AVIF requer suporte nativo do browser - não tem fallback confiável
+  if (format === 'avif') {
+    // Tenta usar AVIF apenas se suportado
+    if (browserSupportsAvif()) {
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((b) => resolve(b), 'image/avif', quality / 100);
+      });
+      if (blob) {
+        return { blob, actualFormat: 'avif' };
       }
-      const blob = new Blob([bytes], { type: 'image/avif' });
-      return { blob, actualFormat: 'avif' };
     }
-  } catch (e) {
-    console.warn('AVIF dataURL fallback failed, falling to webp...');
+    // AVIF não suportado ou falhou - fallback para WebP
+    console.warn('[ImageFlow] AVIF not supported in this browser, falling back to WebP');
+    const fallbackBlob = await canvasToBlob(canvas, 'webp', quality);
+    return { blob: fallbackBlob, actualFormat: 'webp' };
   }
   
-  // Último recurso: converte para WebP
-  const fallbackBlob = await canvasToBlob(canvas, 'webp', quality);
-  console.warn('AVIF not available in this browser, fell back to WebP');
-  return { blob: fallbackBlob, actualFormat: 'webp' };
+  // Para outros formatos, usa o método padrão
+  const blob = await canvasToBlob(canvas, format, quality);
+  return { blob, actualFormat: format };
 }
 
 /**
@@ -222,7 +215,7 @@ export async function optimizeSingleImage(
     console.error('API optimization failed, running in-browser canvas backup...', apiErr);
     progressCallback(80);
 
-    // Fallback via Canvas com suporte a AVIF+dataURL
+    // Fallback via Canvas - AVIF será convertido para WebP automaticamente se não suportado
     const backupResized = resizeCanvas(img, targetWidth, targetHeight, fit);
     const backupCtx = backupResized.getContext('2d');
     
