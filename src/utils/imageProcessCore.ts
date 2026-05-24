@@ -2,67 +2,28 @@ import { ImageFormat, FitMode, ProcessingResult, VariantResult } from '../types'
 import { blobToImage, resizeCanvas, applySharpen, canvasToBlob, fetchWithRetry } from './imageHelpers';
 
 /**
- * Testa se o navegador suporta um determinado formato de imagem via toBlob/toDataURL.
- */
-function supportsCanvasFormat(format: ImageFormat): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    const mime = `image/${format}`;
-    const dataUrl = canvas.toDataURL(mime, 0.1);
-    return dataUrl.indexOf(mime) === 0;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Verifica se o browser suporta AVIF nativamente via toBlob
- */
-function browserSupportsAvif(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    let supported = false;
-    canvas.toBlob((blob) => {
-      // Se callback recebe null, AVIF não é suportado
-      supported = blob !== null && blob.type === 'image/avif';
-    }, 'image/avif', 0.1);
-    return supported;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Converte canvas para Blob com fallbacks inteligentes por formato.
- * AVIF só funciona se o browser suportar nativamente. Caso contrário, usa WebP.
  */
 async function canvasToBlobWithFallback(
   canvas: HTMLCanvasElement,
   format: ImageFormat,
   quality: number
 ): Promise<{ blob: Blob; actualFormat: ImageFormat }> {
-  // AVIF requer suporte nativo do browser - não tem fallback confiável
-  if (format === 'avif') {
-    // Tenta usar AVIF apenas se suportado
-    if (browserSupportsAvif()) {
+  // Para formatos não suportados nativamente, usa fallback
+  if (format === 'avif' || format === 'webp' || format === 'jpeg') {
+    try {
       const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob((b) => resolve(b), 'image/avif', quality / 100);
+        const mime = `image/${format}`;
+        canvas.toBlob((b) => resolve(b), mime, quality / 100);
       });
       if (blob) {
-        return { blob, actualFormat: 'avif' };
+        return { blob, actualFormat: format };
       }
+    } catch {
+      // Fall through to canvasToBlob
     }
-    // AVIF não suportado ou falhou - fallback para WebP
-    console.warn('[ImageFlow] AVIF not supported in this browser, falling back to WebP');
-    const fallbackBlob = await canvasToBlob(canvas, 'webp', quality);
-    return { blob: fallbackBlob, actualFormat: 'webp' };
   }
   
-  // Para outros formatos, usa o método padrão
   const blob = await canvasToBlob(canvas, format, quality);
   return { blob, actualFormat: format };
 }
@@ -215,7 +176,7 @@ export async function optimizeSingleImage(
     console.error('API optimization failed, running in-browser canvas backup...', apiErr);
     progressCallback(80);
 
-    // Fallback via Canvas - AVIF será convertido para WebP automaticamente se não suportado
+    // Fallback via Canvas
     const backupResized = resizeCanvas(img, targetWidth, targetHeight, fit);
     const backupCtx = backupResized.getContext('2d');
     
@@ -307,7 +268,7 @@ export function estimateCompressedSize(
 }
 
 /**
- * Batch variant helper function
+ * Batch variant helper function - USES SERVER API for consistent AVIF/WebP output
  */
 export async function generateVariants(
   img: HTMLImageElement,
@@ -318,24 +279,98 @@ export async function generateVariants(
 ): Promise<{ [key: string]: VariantResult }> {
   const results: { [key: string]: VariantResult } = {};
 
+  // Converte a imagem para base64
+  let base64Src = '';
+  try {
+    if (img.src.startsWith('data:')) {
+      base64Src = img.src;
+    } else {
+      const response = await fetch(img.src);
+      const blob = await response.blob();
+      base64Src = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+  } catch (err) {
+    console.warn('[ImageFlow] generateVariants: Failed to fetch image as base64', err);
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = img.naturalWidth;
+    tempCanvas.height = img.naturalHeight;
+    const tempCtx = tempCanvas.getContext('2d');
+    if (tempCtx) {
+      tempCtx.drawImage(img, 0, 0);
+      base64Src = tempCanvas.toDataURL('image/png');
+    }
+  }
+
+  // Gera variantes usando o servidor
   for (const w of widths) {
     if (img.naturalWidth < w && w > 320) continue;
 
     const calculatedHeight = Math.round((img.naturalHeight / img.naturalWidth) * w);
 
-    const canvas = resizeCanvas(img, w, calculatedHeight, fit);
-    
-    // Usa o mesmo canvasToBlobWithFallback para variantes
-    const { blob, actualFormat } = await canvasToBlobWithFallback(canvas, format, quality);
-    const url = URL.createObjectURL(blob);
+    try {
+      const apiPayload = {
+        image: base64Src,
+        format,
+        quality,
+        width: w,
+        height: calculatedHeight,
+        fit,
+        sharpen: false,
+        blur: 0,
+        grayscale: false,
+        contrast: 100,
+        brightness: 100,
+        saturation: 100,
+        flipHorizontal: false,
+        flipVertical: false,
+        rotateDegree: 0,
+        removeMetadata: true,
+      };
 
-    results[`${w}w`] = { 
-      width: w, 
-      height: calculatedHeight, 
-      size: blob.size, 
-      url, 
-      format: actualFormat 
-    };
+      const apiRes = await fetch('/api/optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(apiPayload),
+      });
+
+      if (!apiRes.ok) {
+        console.warn(`[ImageFlow] generateVariants: API error for ${w}w, status: ${apiRes.status}`);
+        continue;
+      }
+
+      const data = await apiRes.json();
+      if (!data.success || !data.image) {
+        console.warn(`[ImageFlow] generateVariants: API returned invalid data for ${w}w`);
+        continue;
+      }
+
+      const actualFormat = data.format || format;
+      const resMime = `image/${actualFormat}`;
+      const resBase64 = data.image.split(';base64,')[1];
+      const byteCharacters = atob(resBase64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i);
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: resMime });
+      const url = URL.createObjectURL(blob);
+
+      results[`${w}w`] = {
+        width: w,
+        height: calculatedHeight,
+        size: blob.size,
+        url,
+        format: actualFormat as ImageFormat,
+      };
+
+      console.log(`[ImageFlow] generateVariants: ${w}w generated as ${actualFormat}, size=${blob.size}`);
+    } catch (err) {
+      console.warn(`[ImageFlow] generateVariants: Failed to generate ${w}w variant`, err);
+    }
   }
 
   return results;
