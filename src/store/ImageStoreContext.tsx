@@ -64,7 +64,7 @@ export const ImageStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     quality: 80,
     fit: 'inside',
     adaptive: true,
-    sharpen: false,
+    sharpen: true, // CORRIGIDO: Super nitidez ativado por padrão
     blur: 0,
     grayscale: false,
     contrast: 100,
