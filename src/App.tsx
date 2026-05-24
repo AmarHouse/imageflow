@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ImageStoreProvider, useImageStore } from './store/ImageStoreContext';
 import { UploadZone } from './components/UploadZone';
 import { SquooshWorkspace } from './components/SquooshWorkspace';
@@ -83,7 +83,7 @@ function DashboardContent() {
       {/* Footer */}
       <footer className="border-t border-zinc-800/20 py-4 px-6">
         <div className="max-w-2xl mx-auto flex items-center justify-between text-[11px] text-zinc-600">
-          <span>© 2026 ImageFlow</span>
+          <span>© 2025 ImageFlow</span>
           <a 
             href="https://resende.com.br/lp/pedroluz/" 
             target="_blank" 
